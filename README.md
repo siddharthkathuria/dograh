@@ -18,7 +18,7 @@ The name is set in `ui/src/constants/brand.ts`, the logo in `ui/src/components/B
 You need git and [Docker](https://docs.docker.com/get-docker/). Nothing here asks for a card, opens your computer to the internet or can produce a bill.
 
 ```bash
-./scripts/start_free.sh         # Windows: .\scripts\start_free.ps1
+./scripts/start_free.sh         # Windows: powershell -ExecutionPolicy Bypass -File scripts\start_free.ps1
 ```
 
 Open <http://localhost:3010> and create an account, which stays on your computer. Create an agent, click **Run Test**, and choose one of these under **Free for testing**:
