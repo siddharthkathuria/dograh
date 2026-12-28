@@ -57,7 +57,7 @@ export function useModelSetup(source: 'builder' | 'call', enabled = true) {
         // Only an explicit skip suppresses future prompts in this organization.
         if (choice === 'skipped') markActionCompleted(dismissalKey);
         // Skipping still allows calls, but the builder needs a model it can run on.
-        close(choice === 'dograh' || (source === 'call' && choice === 'skipped'));
+        close(choice === 'free' || choice === 'dograh' || (source === 'call' && choice === 'skipped'));
     };
 
     return {

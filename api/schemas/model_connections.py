@@ -188,3 +188,22 @@ class DefaultModelConfigurationResponse(CatalogSchema):
 class ModelConfigurationPreview(CatalogSchema):
     configuration: dict[str, Any]
     provenance: list[dict[str, Any]]
+
+
+class FreeGoogleSetup(CatalogSchema):
+    kind: Literal["google"]
+    api_key: str = Field(min_length=20, max_length=500, pattern=r"^\S+$")
+
+
+class FreeLocalSetup(CatalogSchema):
+    kind: Literal["local"]
+
+
+class FreeSetupRequest(CatalogSchema):
+    setup: FreeGoogleSetup | FreeLocalSetup = Field(discriminator="kind")
+
+
+class FreeSetupStatus(BaseModel):
+    # The app runs on the person's own computer, so local models are possible.
+    local_supported: bool
+    local_ready: bool

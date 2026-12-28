@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Response
 from starlette.concurrency import run_in_threadpool
 
+from api.constants import DEPLOYMENT_MODE
 from api.db import db_client
 from api.db.model_connection_client import ModelCatalogConflict, ModelCatalogNotFound
 from api.db.models import UserModel
@@ -10,6 +11,9 @@ from api.routes.secret_safe import SecretSafeRoute
 from api.schemas.model_connections import (
     DefaultModelConfigurationRequest,
     DefaultModelConfigurationResponse,
+    FreeGoogleSetup,
+    FreeSetupRequest,
+    FreeSetupStatus,
     ModelConfigurationOverride,
     ModelConfigurationPreview,
     NamedModelConfigurationCreate,
@@ -23,6 +27,7 @@ from api.schemas.model_connections import (
 from api.services import account_policy
 from api.services.authz.context import require
 from api.services.authz.permissions import Perm
+from api.services.configuration import free_setup
 from api.services.configuration.model_connections import (
     connection_provider,
     model_connection_catalog,
@@ -429,4 +434,33 @@ async def preview_configuration(
     )
     return ModelConfigurationPreview(
         configuration=public_snapshot(resolved.snapshot), provenance=resolved.provenance
+    )
+
+
+@router.get(
+    "/free-setup",
+    response_model=FreeSetupStatus,
+    operation_id="get_free_model_setup",
+)
+async def get_free_setup(user: UserModel = ReadAuth):
+    return FreeSetupStatus(
+        local_supported=DEPLOYMENT_MODE == "oss",
+        local_ready=await free_setup.local_models_ready(),
+    )
+
+
+@router.post(
+    "/free-setup",
+    response_model=DefaultModelConfigurationResponse,
+    operation_id="apply_free_model_setup",
+)
+async def apply_free_setup(request: FreeSetupRequest, user: UserModel = ManageAuth):
+    organization_id = user.selected_organization_id
+    await account_policy.consume("models.test", organization_id, user=user)
+    if isinstance(request.setup, FreeGoogleSetup):
+        operation = free_setup.set_up_google(organization_id, request.setup.api_key)
+    else:
+        operation = free_setup.set_up_local(organization_id)
+    return DefaultModelConfigurationResponse(
+        model_configuration_uuid=await _write(operation)
     )

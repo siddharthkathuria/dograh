@@ -17,6 +17,7 @@ vi.mock('@/components/model-connections/DograhAccountConnect', () => ({
 }));
 vi.mock('@/lib/auth', () => ({ useAuth: () => ({ user: mocks.signedIn ? { id: '1', organizationId: '7' } : null, loading: false, getAccessToken: mocks.token }) }));
 vi.mock('@/client/sdk.gen', () => ({
+    getFreeModelSetup: async () => ({ data: { local_supported: false, local_ready: false } }),
     getBuilderSessionApiV1WorkflowBuilderSessionIdGet: mocks.get,
     openWorkflowBuilderSessionApiV1WorkflowBuilderWorkflowWorkflowIdSessionPost: mocks.open,
     saveBuilderSessionApiV1WorkflowBuilderSessionIdSavePost: mocks.save,

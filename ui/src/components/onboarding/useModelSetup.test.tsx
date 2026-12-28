@@ -21,6 +21,10 @@ vi.mock('@/components/model-connections/DograhAccountConnect', () => ({
     </>,
 }));
 
+vi.mock('@/components/model-connections/FreeModelSetup', () => ({
+    FreeModelSetup: ({ onReady }: { onReady: () => Promise<void> }) => <button onClick={() => void onReady()}>Use a free key</button>,
+}));
+
 function Action({ source = 'call', enabled = true }: { source?: 'call' | 'builder'; enabled?: boolean }) {
     const { ensureSetup, setupModal, checking } = useModelSetup(source, enabled);
     return <>
@@ -127,6 +131,16 @@ it('resumes the pending action after connection without changing pages', async (
     fireEvent.click(screen.getByText('Continue'));
     await waitFor(() => expect(mocks.proceed).toHaveBeenCalledOnce());
     expect(mocks.push).not.toHaveBeenCalled();
+});
+
+it.each(['call', 'builder'] as const)('resumes a %s once the free models are ready', async source => {
+    render(<Action source={source} />);
+    fireEvent.click(screen.getByText('Try action'));
+    fireEvent.click(screen.getByText('Use a free key'));
+    await screen.findByText('Free models are ready');
+    expect(mocks.refresh).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByText('Continue'));
+    await waitFor(() => expect(mocks.proceed).toHaveBeenCalledOnce());
 });
 
 it('cancels a pending action on unmount', async () => {

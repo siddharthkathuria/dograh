@@ -3374,6 +3374,58 @@ export type FolderResponse = {
 };
 
 /**
+ * FreeGoogleSetup
+ */
+export type FreeGoogleSetup = {
+    /**
+     * Kind
+     */
+    kind: 'google';
+    /**
+     * Api Key
+     */
+    api_key: string;
+};
+
+/**
+ * FreeLocalSetup
+ */
+export type FreeLocalSetup = {
+    /**
+     * Kind
+     */
+    kind: 'local';
+};
+
+/**
+ * FreeSetupRequest
+ */
+export type FreeSetupRequest = {
+    /**
+     * Setup
+     */
+    setup: ({
+        kind: 'google';
+    } & FreeGoogleSetup) | ({
+        kind: 'local';
+    } & FreeLocalSetup);
+};
+
+/**
+ * FreeSetupStatus
+ */
+export type FreeSetupStatus = {
+    /**
+     * Local Supported
+     */
+    local_supported: boolean;
+    /**
+     * Local Ready
+     */
+    local_ready: boolean;
+};
+
+/**
  * GraphConstraints
  *
  * Per-node-type graph rules. WorkflowGraph enforces these at validation.
@@ -15930,6 +15982,84 @@ export type PreviewModelConfigurationResponses = {
 };
 
 export type PreviewModelConfigurationResponse = PreviewModelConfigurationResponses[keyof PreviewModelConfigurationResponses];
+
+export type GetFreeModelSetupData = {
+    body?: never;
+    headers?: {
+        /**
+         * Authorization
+         */
+        authorization?: string | null;
+        /**
+         * X-Api-Key
+         */
+        'X-API-Key'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/model-connections/free-setup';
+};
+
+export type GetFreeModelSetupErrors = {
+    /**
+     * Not found
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetFreeModelSetupError = GetFreeModelSetupErrors[keyof GetFreeModelSetupErrors];
+
+export type GetFreeModelSetupResponses = {
+    /**
+     * Successful Response
+     */
+    200: FreeSetupStatus;
+};
+
+export type GetFreeModelSetupResponse = GetFreeModelSetupResponses[keyof GetFreeModelSetupResponses];
+
+export type ApplyFreeModelSetupData = {
+    body: FreeSetupRequest;
+    headers?: {
+        /**
+         * Authorization
+         */
+        authorization?: string | null;
+        /**
+         * X-Api-Key
+         */
+        'X-API-Key'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/model-connections/free-setup';
+};
+
+export type ApplyFreeModelSetupErrors = {
+    /**
+     * Not found
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ApplyFreeModelSetupError = ApplyFreeModelSetupErrors[keyof ApplyFreeModelSetupErrors];
+
+export type ApplyFreeModelSetupResponses = {
+    /**
+     * Successful Response
+     */
+    200: DefaultModelConfigurationResponse;
+};
+
+export type ApplyFreeModelSetupResponse = ApplyFreeModelSetupResponses[keyof ApplyFreeModelSetupResponses];
 
 export type GetSignedUrlApiV1S3SignedUrlGetData = {
     body?: never;

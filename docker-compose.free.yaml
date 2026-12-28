@@ -1,0 +1,93 @@
+# Run this fork on your own computer to try agents out at no cost.
+#
+#   ./scripts/start_free.sh                  (Windows: .\scripts\start_free.ps1)
+#   ./scripts/start_free.sh --local-models   also run open models here, no key
+#
+# It adds to docker-compose.yaml: builds the app from this checkout, keeps every
+# port on this computer, and offers the "local-models" profile.
+
+# Its own project name keeps its data apart from any other Dograh install.
+name: calling-agent
+
+services:
+  # The bundled databases use default passwords, so they get no port at all.
+  postgres:
+    ports: !reset []
+  redis:
+    ports: !reset []
+
+  api:
+    image: calling-agent-api:local
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    environment:
+      # Signing up should not open an account with anyone else.
+      ENABLE_MANAGED_TELEPHONY: "false"
+      FREE_LLM_BASE_URL: http://free-chat:8881/v1
+      FREE_SPEECH_BASE_URL: http://free-speech:8880/v1
+    ports: !override
+      - "127.0.0.1:8000:8000"
+
+  ui:
+    image: calling-agent-ui:local
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: ui/Dockerfile
+    ports: !override
+      - "127.0.0.1:3010:3010"
+
+  # Whisper hears the caller, Kokoro speaks.
+  free-speech:
+    profiles: ["local-models"]
+    image: calling-agent-speech:local
+    pull_policy: build
+    build:
+      context: free-models
+      dockerfile: speech.Dockerfile
+    volumes:
+      - free-models:/models
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  # Downloads the chat model (1.1 GB) once, then exits.
+  free-chat-download:
+    profiles: ["local-models"]
+    image: calling-agent-speech:local
+    pull_policy: never # built by free-speech
+    volumes:
+      - free-models:/models
+    restart: on-failure:3
+    command:
+      - hf
+      - download
+      - unsloth/Qwen3-1.7B-GGUF
+      - Qwen3-1.7B-Q4_K_M.gguf
+      - --revision=d7f544eead698dbd1f15126ef60b45a1e1933222
+      - --local-dir=/models/chat
+    networks:
+      - app-network
+
+  # Qwen3 decides what to say.
+  free-chat:
+    profiles: ["local-models"]
+    image: calling-agent-chat:local
+    pull_policy: build
+    build:
+      context: free-models
+      dockerfile: chat.Dockerfile
+    command: ["--model", "/models/chat/Qwen3-1.7B-Q4_K_M.gguf"]
+    volumes:
+      - free-models:/models:ro
+    depends_on:
+      free-chat-download:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    networks:
+      - app-network
+
+volumes:
+  free-models:

@@ -20,6 +20,7 @@ import { detailFromError } from "@/lib/apiError";
 
 import { configurationMode } from "./configuration";
 import { DograhAccountConnect } from "./DograhAccountConnect";
+import { FreeModelSetupSection } from "./FreeModelSetup";
 import type { NamedModelConfiguration, ProviderConnection } from "./types";
 import { MODE_LABELS, ROLE_LABELS, ROLES } from "./types";
 import { useModelConnections } from "./useModelConnections";
@@ -40,6 +41,7 @@ export default function ModelConfigurationsManager({ docsUrl }: { docsUrl?: stri
     // Keep the section after connecting here, so its confirmation stays visible.
     const [connectedHere, setConnectedHere] = useState(false);
     const showConnect = isOSS && (connectedHere || dograh.status === "missing" || dograh.status === "invalid");
+    const showFree = isOSS && !loading && !connectedHere && !error && !defaultUuid;
     const [archive, setArchive] = useState<{ uuid: string; name: string } | null>(null);
     const [busy, setBusy] = useState(false);
     const [actionError, setActionError] = useState<string | null>(null);
@@ -65,6 +67,7 @@ export default function ModelConfigurationsManager({ docsUrl }: { docsUrl?: stri
         description={<>Create named model configurations using your <Link href="/provider-connections" className="underline">provider connections</Link> in Realtime, Dograh, or BYOK mode.
             {docsUrl && <> <a href={docsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline">Learn more<ExternalLink className="h-3 w-3" /></a></>}</>}
     >
+        {showFree && <FreeModelSetupSection onReady={async () => { await refresh(); await dograh.refresh(); toast.success("Free models are ready"); }} />}
         {showConnect && <DograhAccountConnect reconnect={!connectedHere && dograh.status === "invalid"}
             onConnected={async () => { setConnectedHere(true); await refresh(); await dograh.refresh(); }} />}
         <PageSection title="Named Model Configurations" description="Choose a setup for each workflow or make one your org default. Workflows inherit the default unless overridden."

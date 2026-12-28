@@ -11,7 +11,7 @@ from typing import Any
 
 from loguru import logger
 
-from api.constants import DEPLOYMENT_MODE
+from api.constants import DEPLOYMENT_MODE, ENABLE_MANAGED_TELEPHONY
 from api.db import db_client
 from api.db.telephony_configuration_client import (
     TelephonyConfigurationConflictError,
@@ -23,6 +23,8 @@ from api.services.telephony.registry import MANAGED_BY, ProviderSpec
 
 def managed_provider_specs() -> list[ProviderSpec]:
     """Providers Dograh provisions for every organization in this deployment."""
+    if not ENABLE_MANAGED_TELEPHONY:
+        return []
     return [
         spec
         for spec in registry.all_specs()

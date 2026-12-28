@@ -9,10 +9,32 @@ This is a fork of [Dograh](https://github.com/dograh-hq/dograh), an open-source 
 - **Ready jobs.** The Create an agent page has eight descriptions to start from, such as clinic reception, shop enquiries and lead follow-up (`ui/src/constants/useCases.ts`).
 - **Call overview.** Calls, how they ended, the hours people pick up, and results per agent, each beside the period before.
 - **No telemetry unless you turn it on** with `ENABLE_TELEMETRY=true`.
+- **Free to try.** One command runs it on your computer, on a free Google key or on models that run beside it.
 
 The name is set in `ui/src/constants/brand.ts`, the logo in `ui/src/components/BrandLogo.tsx`, and the colours at the top of `ui/src/app/globals.css`.
 
-### Run this fork
+### Try it free
+
+You need git and [Docker](https://docs.docker.com/get-docker/). Nothing here asks for a card, opens your computer to the internet or can produce a bill.
+
+```bash
+./scripts/start_free.sh         # Windows: .\scripts\start_free.ps1
+```
+
+Open <http://localhost:3010> and create an account, which stays on your computer. Create an agent, click **Run Test**, and choose one of these under **Free for testing**:
+
+| | Google AI Studio key | Models on this computer |
+| --- | --- | --- |
+| What you need | A key from [Google AI Studio](https://aistudio.google.com/apikey) whose project says Free tier | Start with `--local-models` (Windows: `-LocalModels`), 1.6 GB of downloads and about 5 GB of free memory |
+| Cost | Nothing while billing is off for the project. Calls stop at the free limit | Nothing |
+| Privacy | Google may use free-tier conversations to improve its products | Conversations stay on the computer |
+| Quality | Better answers, many languages | English only, simpler answers, slower replies |
+
+If a test call connects but you hear nothing, see [WebRTC troubleshooting](docs/deployment/docker.mdx#troubleshooting-webrtc-connectivity). A real phone line needs a telephony provider and is not part of this setup.
+
+The local models are Whisper base (MIT), Kokoro 82M and Qwen3 1.7B (both Apache 2.0). `free-models/` and `docker-compose.free.yaml` hold the setup.
+
+### Develop this fork
 
 You need git, uv, Node 24 and Docker or Podman.
 

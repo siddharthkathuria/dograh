@@ -16,6 +16,7 @@ vi.mock('@/components/model-connections/DograhAccountConnect', () => ({
 }));
 
 vi.mock("@/client/sdk.gen", () => ({
+    getFreeModelSetup: async () => ({ data: { local_supported: false, local_ready: false } }),
     createWorkflowRunApiV1WorkflowWorkflowIdRunsPost: createRunMock,
     streamTextChatSession: createChatMock,
 }));
