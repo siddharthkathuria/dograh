@@ -115,7 +115,7 @@ config:
   minioPublicEndpoint: ""  # browser-visible endpoint (auto-set when ingress/gateway path exposes MinIO)
   minioSecure: false
   enableAwsS3: false
-  enableTelemetry: true
+  enableTelemetry: false
   posthogHost: https://us.i.posthog.com
   posthogApiKey: phc_ItizB1dP6yv7ZYobbcqrpxTdbomDA8hJFSEmAMdYvIr
   forceTurnRelay: false

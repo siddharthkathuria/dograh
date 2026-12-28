@@ -1,3 +1,34 @@
+# Siddharth's calling agent
+
+Phone agents you set up by describing them. Say what the agent should ask, answer and do, talk to it in your browser, then put it on a phone number.
+
+This is a fork of [Dograh](https://github.com/dograh-hq/dograh), an open-source voice agent platform (BSD 2-Clause, see [LICENSE](LICENSE)). What this fork changes:
+
+- **Its own name, look and landing page.** Signed-out visitors see the landing page at `/`.
+- **The agent builder runs on your own AI key.** Add a provider key on the Models page. A Dograh account is optional. Dograh's hosted models still work if you connect one.
+- **Ready jobs.** The Create an agent page has eight descriptions to start from, such as clinic reception, shop enquiries and lead follow-up (`ui/src/constants/useCases.ts`).
+- **Call overview.** Calls, how they ended, the hours people pick up, and results per agent, each beside the period before.
+- **No telemetry unless you turn it on** with `ENABLE_TELEMETRY=true`.
+
+The name is set in `ui/src/constants/brand.ts`, the logo in `ui/src/components/BrandLogo.tsx`, and the colours at the top of `ui/src/app/globals.css`.
+
+### Run this fork
+
+You need git, uv, Node 24 and Docker or Podman.
+
+```bash
+git submodule update --init
+uv run scripts/dev.py setup
+uv run scripts/dev.py up -d
+uv run scripts/dev.py status --json   # the address and the sign-in details
+```
+
+On a server, run `scripts/setup_remote.sh`, choose **build** and point it at this repository. The prebuilt images that `docker-compose.yaml` names are Dograh's own and do not contain these changes.
+
+---
+
+The rest of this page is Dograh's own README. Its commands install Dograh itself, not this fork.
+
 # Dograh AI
 
 <p align="center">
@@ -90,7 +121,7 @@ An honest comparison on the axes that matter most to teams evaluating voice AI p
 ##### Download and setup Dograh on your Local Machine
 
 > **Note**
-> We collect anonymous usage data to improve the product. You can opt out by setting `ENABLE_TELEMETRY=false` before running the startup script.
+> Dograh's own release collects anonymous usage data unless you set `ENABLE_TELEMETRY=false`. In this fork it is off unless you set it to `true`.
 
 > **Note**
 > If you wish to run the platform on a remote server instead, checkout our [Documentation](https://docs.dograh.com/deployment/docker#option-2:-remote-server-deployment)

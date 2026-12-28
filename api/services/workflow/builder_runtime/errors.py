@@ -36,8 +36,24 @@ def classify_builder_failure(exc: Exception) -> DograhFailure:
 
 class BuilderModelError(HTTPException):
     def __init__(
-        self, failure: DograhFailure, *, upstream_status_code: int | None = None
+        self,
+        failure: DograhFailure,
+        *,
+        upstream_status_code: int | None = None,
+        status_code: int | None = None,
+        message: str | None = None,
     ) -> None:
+        if status_code is None or message is None:
+            status_code, message = self._dograh_message(failure, upstream_status_code)
+        super().__init__(status_code=status_code, detail=message)
+        self.error_code = failure.code
+        self.retryable = failure.retryable
+        self.upstream_status_code = upstream_status_code
+
+    @staticmethod
+    def _dograh_message(
+        failure: DograhFailure, upstream_status_code: int | None
+    ) -> tuple[int, str]:
         status_code = 503
         message = MPS_UNAVAILABLE_PUBLIC_MESSAGE
         if failure.code == "dograh-timeout" or upstream_status_code in {408, 504}:
@@ -73,10 +89,7 @@ class BuilderModelError(HTTPException):
                 "Dograh's model service (MPS) rejected the builder request "
                 f"(HTTP {upstream_status_code})."
             )
-        super().__init__(status_code=status_code, detail=message)
-        self.error_code = failure.code
-        self.retryable = failure.retryable
-        self.upstream_status_code = upstream_status_code
+        return status_code, message
 
     def event(self) -> dict:
         return {

@@ -73,3 +73,6 @@ class DograhAccountStatus(BaseModel):
     # connected: a Dograh key MPS accepts; missing: no Dograh key at all;
     # invalid: MPS rejects the key (expired, archived or revoked).
     status: Literal["connected", "missing", "invalid"]
+    # The organization's own LLM can run the agent builder, so no Dograh
+    # account is needed whatever the status says.
+    own_llm: bool = False

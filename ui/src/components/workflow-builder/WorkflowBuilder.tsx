@@ -21,7 +21,9 @@ import { BriefSummary, PlanApprovalCard } from '@/components/workflow-builder/Pl
 import { PreviousConversationCard } from '@/components/workflow-builder/PreviousConversationCard';
 import { QuestionCards } from '@/components/workflow-builder/QuestionCards';
 import { type BuilderError, useBuilderExecution } from '@/components/workflow-builder/useBuilderExecution';
+import { UseCasePicker } from '@/components/workflow-builder/UseCasePicker';
 import { PostHogEvent } from '@/constants/posthog-events';
+import { USE_CASES } from '@/constants/useCases';
 import { useAccess } from '@/context/AccessContext';
 import { Perm } from '@/lib/access/permissions';
 import { detailFromError } from '@/lib/apiError';
@@ -94,9 +96,9 @@ export function WorkflowBuilder({ workflowId, disabled = false, onSaved, onBusyC
     const openedTracked = useRef(false);
     const hasTyped = useRef(false);
     const shownInterrupts = useRef<Set<string>>(new Set());
-    // OSS users can compose a request before connecting their Dograh account.
+    // Self-hosted users can compose a request before connecting a model.
     const { dograh, selfHosted, checking: checkingDograh, ensureSetup, setupModal } = useModelSetup('builder');
-    const needsDograh = dograh.status === 'missing' || dograh.status === 'invalid';
+    const needsDograh = !dograh.ownLlm && (dograh.status === 'missing' || dograh.status === 'invalid');
     const showDograhGate = needsDograh && !selfHosted;
     const refreshDograh = dograh.refresh;
 
@@ -360,7 +362,7 @@ export function WorkflowBuilder({ workflowId, disabled = false, onSaved, onBusyC
     if (!authLoading && !user) return <p className="p-6">Sign in to build an agent. <Link href="/handler/sign-in" className="underline">Sign in</Link></p>;
     return <div className="flex min-h-full flex-1 flex-col">
         <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
-            <div><h1 className="text-xl font-semibold tracking-tight">{assistant ? 'Dograh assistant' : workflowId ? 'Agent builder' : 'Create an agent'}</h1><p className="mt-1 text-sm text-muted-foreground">{assistant ? 'Ask about your agents, calls and setup, or describe what you need.' : workflowId ? 'Describe a change, then test your updated agent.' : 'Describe what you need. Build and refine it together.'}</p></div>
+            <div><h1 className="text-xl font-semibold tracking-tight">{assistant ? 'Assistant' : workflowId ? 'Agent builder' : 'Create an agent'}</h1><p className="mt-1 text-sm text-muted-foreground">{assistant ? 'Ask about your agents, calls and setup, or describe what you need.' : workflowId ? 'Describe a change, then test your updated agent.' : 'Describe what you need. Build and refine it together.'}</p></div>
             {!!user && <div className="flex items-center gap-2">
                 <ConversationHistory workflowId={workflowId} currentId={sessionId} disabled={busy || saving} getAccessToken={getAccessToken} onOpen={showConversation}
                     onOpened={() => posthog.capture(PostHogEvent.BUILDER_HISTORY_OPENED, { mode: workflowId ? 'edit' : 'create' })}
@@ -394,7 +396,7 @@ export function WorkflowBuilder({ workflowId, disabled = false, onSaved, onBusyC
                     {messages?.map(message => message.card?.kind === 'brief'
                         ? <article key={message.id} aria-label="Agreed requirements" className="min-w-0 space-y-4 rounded-xl border bg-background p-4 text-sm leading-5 sm:p-5"><BriefSummary brief={message.card.brief as CallBrief} /></article>
                         : <div key={message.id} className={message.role === 'user' ? 'ml-8 rounded-2xl bg-muted px-4 py-3' : 'pr-5'}>
-                            <div className="mb-1.5 text-xs font-medium text-muted-foreground">{message.role === 'user' ? 'You' : 'Dograh'}</div>
+                            <div className="mb-1.5 text-xs font-medium text-muted-foreground">{message.role === 'user' ? 'You' : 'Assistant'}</div>
                             <div className="whitespace-pre-wrap text-sm leading-6">{message.role === 'assistant' ? renderReply(message.content) : message.content}</div>
                             {message.receipt && <p className="mt-2 text-xs text-muted-foreground" data-testid="receipt">{message.receipt}</p>}
                             {message.id === lastAssistant && workflowId && conversation?.can_undo && !readOnly && !busy && !awaitingUser && <Button variant="ghost" size="sm" className="mt-1 -ml-2 h-7 text-xs" disabled={locked} onClick={() => void revert('undo')}><Undo2 className="mr-1 h-3 w-3" />Undo this change</Button>}
@@ -441,6 +443,10 @@ export function WorkflowBuilder({ workflowId, disabled = false, onSaved, onBusyC
                     <div className="flex items-center justify-between"><span className="pl-3 text-xs text-muted-foreground">Shift + Enter for a new line</span><Button type="submit" size="icon" aria-label="Send message" disabled={!input.trim() || !sessionId || busy || saving || restoring || disabled || authLoading || !user || awaitingUser || checkingDograh}><ArrowUp className="h-4 w-4" /></Button></div>
                 </form>}
             </section>
+            {isStarting && !workflowId && !assistant && !showDograhGate && <UseCasePicker selected={USE_CASES.find(useCase => useCase.prompt === input)?.id} disabled={locked} onPick={useCase => {
+                hasTyped.current = true; setInput(useCase.prompt); composer.current?.focus();
+                posthog.capture(PostHogEvent.BUILDER_TEMPLATE_PICKED, { template: useCase.id });
+            }} />}
         </div>
         {setupModal}
     </div>;

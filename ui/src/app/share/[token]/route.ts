@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { healthApiV1HealthGet as getHealth } from "@/client/sdk.gen";
+import { APP_NAME } from "@/constants/brand";
 import { resolveBrowserBackendUrl } from "@/lib/apiClient";
 import { publicOrigin } from "@/lib/publicOrigin";
 
@@ -30,7 +31,7 @@ function page(title: string, body: string, status: number, description = "", ima
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>${name} · Dograh</title>
+<title>${name} · ${escapeHtml(APP_NAME)}</title>
 ${
     status === 200
         ? `<meta name="description" content="${preview}">
@@ -52,12 +53,12 @@ ${
 </head>
 <body>
 <main>
-  <img src="${logo || "/dograh-mark.png"}" alt="" width="${logo ? 180 : 52}" height="${logo ? 80 : 52}">
+  <img src="${logo || "/brand-mark.png"}" alt="" width="${logo ? 180 : 52}" height="${logo ? 80 : 52}">
   <h1 dir="auto">${name}</h1>
   ${summary ? `<p dir="auto">${summary}</p>` : ""}
   ${body}
 </main>
-<footer>Powered by <strong>Dograh</strong></footer>
+<footer>Powered by <strong>${escapeHtml(APP_NAME)}</strong></footer>
 </body>
 </html>`,
         {

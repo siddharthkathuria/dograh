@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { afterEach, expect, it, vi } from "vitest";
 
+import { APP_NAME } from "@/constants/brand";
+
 import { GET } from "./route";
 
 const config = vi.hoisted(() => vi.fn());
@@ -63,7 +65,7 @@ it("uses only the link's public copy on the page and in link preview metadata", 
     expect(response.status).toBe(200);
     expect(html).not.toContain("Private");
     const doc = new DOMParser().parseFromString(html, "text/html");
-    expect(doc.title).toBe(display_name + " · Dograh");
+    expect(doc.title).toBe(`${display_name} · ${APP_NAME}`);
     expect(doc.querySelector("h1")?.textContent).toBe(display_name);
     expect(doc.querySelector("main p")?.textContent).toBe(description);
     expect(doc.querySelectorAll("script:not([src])")).toHaveLength(0);
@@ -103,7 +105,7 @@ it("ignores external logo URLs and keeps the call available", async () => {
     });
     const html = await (await load()).text();
     expect(html).not.toContain("evil.test");
-    expect(html).toContain('src="/dograh-mark.png"');
+    expect(html).toContain('src="/brand-mark.png"');
     expect(html).toContain("Start call");
 });
 

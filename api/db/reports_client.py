@@ -1,10 +1,11 @@
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-from sqlalchemy import String, and_, case, func, select
+from sqlalchemy import Date, Integer, String, and_, case, cast, func, or_, select
 
 from api.db.base_client import BaseDBClient
 from api.db.models import WorkflowModel, WorkflowRunModel
+from api.db.workflow_run_client import FAILED_CALL_STATUSES, voice_run_modes
 from api.enums import CallType
 
 
@@ -121,6 +122,77 @@ class ReportsClient(BaseDBClient):
                     "initial_context": {"phone_number": row.phone_number},
                 }
                 for row in rows
+            ]
+
+    async def get_call_overview_groups(
+        self,
+        organization_id: int,
+        start: datetime,
+        end: datetime,
+        timezone: str,
+        workflow_id: Optional[int] = None,
+    ) -> List[Dict[str, Any]]:
+        """Voice calls in ``[start, end)`` counted by local day, hour, agent and outcome.
+
+        Text chats are not calls and are left out.
+        """
+        seconds = func.coalesce(
+            WorkflowRunModel.usage_info["call_duration_seconds"].as_float(), 0
+        )
+        status = WorkflowRunModel.gathered_context["call_status"].as_string()
+        disposition = WorkflowRunModel.gathered_context["call_disposition"].as_string()
+
+        def ended_as(*codes: str):
+            return or_(status.in_(codes), disposition.in_(codes))
+
+        outcome = case(
+            (WorkflowRunModel.is_completed.isnot(True), "in_progress"),
+            (ended_as("voicemail_detected"), "voicemail"),
+            (ended_as(*FAILED_CALL_STATUSES), "failed"),
+            (seconds > 0, "talked"),
+            (ended_as("busy"), "busy"),
+            (ended_as("no-answer", "no_answer"), "no_answer"),
+            else_="not_connected",
+        )
+        local = func.timezone(timezone, WorkflowRunModel.created_at)
+        # Grouped in an outer query: the timezone is a bound parameter, so
+        # repeating these expressions in GROUP BY would not match the SELECT.
+        calls = (
+            select(
+                cast(local, Date).label("day"),
+                cast(func.extract("hour", local), Integer).label("hour"),
+                WorkflowRunModel.workflow_id.label("workflow_id"),
+                WorkflowModel.name.label("workflow_name"),
+                outcome.label("outcome"),
+                seconds.label("seconds"),
+            )
+            .join(WorkflowModel, WorkflowRunModel.workflow_id == WorkflowModel.id)
+            .where(
+                WorkflowModel.organization_id == organization_id,
+                WorkflowRunModel.created_at >= start,
+                WorkflowRunModel.created_at < end,
+                WorkflowRunModel.mode.in_(voice_run_modes()),
+            )
+        )
+        if workflow_id is not None:
+            calls = calls.where(WorkflowRunModel.workflow_id == workflow_id)
+        calls = calls.subquery()
+        groups = (
+            calls.c.day,
+            calls.c.hour,
+            calls.c.workflow_id,
+            calls.c.workflow_name,
+            calls.c.outcome,
+        )
+        query = select(
+            *groups,
+            func.count().label("calls"),
+            func.sum(calls.c.seconds).label("seconds"),
+        ).group_by(*groups)
+        async with self.async_session() as session:
+            return [
+                {**row, "seconds": float(row["seconds"])}
+                for row in (await session.execute(query)).mappings()
             ]
 
     async def get_workflows_for_organization(

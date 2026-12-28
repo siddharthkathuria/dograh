@@ -1,6 +1,4 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
-
 import { afterEach, expect, it, vi } from "vitest";
 
 import { GET } from "./route";
@@ -15,7 +13,7 @@ afterEach(() => vi.unstubAllGlobals());
 it("renders a 1200 by 630 PNG using the public name and logo without third-party requests", async () => {
     const fetch = vi.fn().mockRejectedValue(new Error("Unexpected external request"));
     vi.stubGlobal("fetch", fetch);
-    const logo = `data:image/png;base64,${readFileSync("public/dograh-logo.png").toString("base64")}`;
+    const logo = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
     const render = async (display_name: string, logo_data_url?: string) => {
         config.mockResolvedValueOnce({ data: { share_preview: { display_name, logo_data_url } } });
         const response = await load();

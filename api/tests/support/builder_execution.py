@@ -279,9 +279,9 @@ async def builder_execution(monkeypatch):
         AsyncMock(return_value=True),
     )
     monkeypatch.setattr(execution, "enqueue_builder_run", enqueue)
-    # Admission requires a Dograh key; these tests stub inference separately.
+    # Admission requires a usable model; these tests stub inference separately.
     monkeypatch.setattr(
-        execution, "builder_service_key", AsyncMock(return_value="test-service-key")
+        execution, "builder_backend", AsyncMock(return_value="test-service-key")
     )
     # Product analytics is best-effort and must not reach a network in tests.
     monkeypatch.setattr(execution, "capture_tenant_event", AsyncMock())

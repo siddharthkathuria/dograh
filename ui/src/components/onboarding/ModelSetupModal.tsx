@@ -23,8 +23,7 @@ type ModelSetupModalProps = {
 
 /**
  * Shown on a builder submission or call attempt: choose where agents get their
- * LLM, voice and transcription models. A connected Dograh account also
- * unlocks the agent builder.
+ * LLM, voice and transcription models. Either choice also runs the agent builder.
  */
 export function ModelSetupModal({ open, reconnect, onConnected, onDone, onCancel }: ModelSetupModalProps) {
     const router = useRouter();
@@ -58,30 +57,30 @@ export function ModelSetupModal({ open, reconnect, onConnected, onDone, onCancel
                 </div>
                 <Button onClick={() => finish('dograh')}>Continue<ArrowRight className="h-4 w-4" /></Button>
             </div> : <div className="space-y-4">
-                <section aria-labelledby="model-setup-dograh" className="space-y-3 rounded-lg border border-primary/40 p-4">
+                <section aria-labelledby="model-setup-own-keys" className="space-y-3 rounded-lg border border-primary/40 p-4">
                     <div>
                         <div className="flex items-center gap-2">
-                            <h3 id="model-setup-dograh" className="font-medium">{reconnect ? 'Reconnect Dograh models' : 'Dograh models'}</h3>
+                            <h3 id="model-setup-own-keys" className="font-medium">Your own provider keys</h3>
                             <Badge variant="secondary">Recommended</Badge>
                         </div>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            Use API keys from the LLM, voice and transcription providers you already have.
+                            Your LLM also runs the agent builder.
+                        </p>
+                    </div>
+                    <Button disabled={pending} onClick={() => finish('own_keys', '/provider-connections/new')}>Add provider keys</Button>
+                </section>
+
+                <section aria-labelledby="model-setup-dograh" className="space-y-3 rounded-lg border p-4">
+                    <div>
+                        <h3 id="model-setup-dograh" className="font-medium">{reconnect ? 'Reconnect Dograh models' : 'Dograh models'}</h3>
                         <p className="mt-1 text-sm text-muted-foreground">{reconnect
                             ? "Dograh no longer accepts this installation's key. Reconnect to keep using Dograh models and the agent builder."
-                            : 'Use Dograh hosted AI Models. Dograh provides complementary signup credits.'}</p>
+                            : 'Use models hosted by Dograh, the platform this app is built on. Needs a Dograh account.'}</p>
                     </div>
                     <DograhAccountConnectFlow
                         onPendingChange={setPending}
                         onConnected={async () => { setConnected(true); await onConnected(); }} />
-                </section>
-
-                <section aria-labelledby="model-setup-own-keys" className="space-y-3 rounded-lg border p-4">
-                    <div>
-                        <h3 id="model-setup-own-keys" className="font-medium">Your own provider keys</h3>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            Use API keys from LLM, voice and transcription providers you already have.
-                            Build agents on the canvas without Dograh registration. The natural-language agent builder uses Dograh-managed services.
-                        </p>
-                    </div>
-                    <Button variant="outline" disabled={pending} onClick={() => finish('own_keys', '/provider-connections/new')}>Add provider keys</Button>
                 </section>
             </div>}
 

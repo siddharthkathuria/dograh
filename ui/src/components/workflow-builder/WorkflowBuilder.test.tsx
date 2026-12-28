@@ -7,9 +7,9 @@ const can = vi.hoisted(() => vi.fn(() => true));
 const access = vi.hoisted(() => ({ loaded: true }));
 vi.mock('@/context/AccessContext', () => ({ useAccess: () => ({ access: access.loaded ? {} : null, can }) }));
 
-const mocks = vi.hoisted(() => ({ signedIn: true, get: vi.fn(), open: vi.fn(), events: vi.fn(), cancel: vi.fn(), send: vi.fn(), save: vi.fn(), push: vi.fn(), list: vi.fn(), rename: vi.fn(), remove: vi.fn(), continueFrom: vi.fn(), undo: vi.fn(), restore: vi.fn(), memory: vi.fn(), token: vi.fn(async () => 'token'), dograhStatus: 'connected', deploymentMode: 'oss', refreshDograh: vi.fn() }));
+const mocks = vi.hoisted(() => ({ signedIn: true, get: vi.fn(), open: vi.fn(), events: vi.fn(), cancel: vi.fn(), send: vi.fn(), save: vi.fn(), push: vi.fn(), list: vi.fn(), rename: vi.fn(), remove: vi.fn(), continueFrom: vi.fn(), undo: vi.fn(), restore: vi.fn(), memory: vi.fn(), token: vi.fn(async () => 'token'), dograhStatus: 'connected', ownLlm: false, deploymentMode: 'oss', refreshDograh: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }) }));
-vi.mock('@/context/DograhAccountContext', () => ({ useDograhAccount: () => ({ status: mocks.dograhStatus, refresh: mocks.refreshDograh }) }));
+vi.mock('@/context/DograhAccountContext', () => ({ useDograhAccount: () => ({ status: mocks.dograhStatus, ownLlm: mocks.ownLlm, refresh: mocks.refreshDograh }) }));
 vi.mock('@/context/AppConfigContext', () => ({ useAppConfig: () => ({ config: { deploymentMode: mocks.deploymentMode } }) }));
 vi.mock('@/context/OnboardingContext', () => ({ useOnboarding: () => ({ loading: false, hasCompletedAction: () => false, markActionCompleted: vi.fn() }) }));
 vi.mock('@/components/model-connections/DograhAccountConnect', () => ({
@@ -43,6 +43,7 @@ beforeEach(() => {
     access.loaded = true;
     mocks.signedIn = true;
     mocks.dograhStatus = 'connected';
+    mocks.ownLlm = false;
     mocks.deploymentMode = 'oss';
     Element.prototype.scrollIntoView = vi.fn();
     window.history.replaceState({}, '', '/workflow/create?session=retained-session');
@@ -357,6 +358,36 @@ it.each(['missing', 'invalid'])('waits for submission before offering setup when
     expect(mocks.push).not.toHaveBeenCalled();
 });
 
+it('sends without any setup when the workspace has its own LLM', async () => {
+    mocks.dograhStatus = 'missing';
+    mocks.ownLlm = true;
+    window.history.replaceState({}, '', '/workflow/create');
+    render(<WorkflowBuilder />);
+    fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'Build my receptionist' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await waitFor(() => expect(mocks.send).toHaveBeenCalledOnce());
+    expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it('fills the description from a ready job without sending it', async () => {
+    window.history.replaceState({}, '', '/workflow/create');
+    render(<WorkflowBuilder />);
+    const composer = await screen.findByRole('textbox') as HTMLTextAreaElement;
+    const job = screen.getByRole('button', { name: /^Restaurant bookings/ });
+    fireEvent.click(job);
+    expect(composer.value).toContain('takes table reservations');
+    expect(job.getAttribute('aria-pressed')).toBe('true');
+    expect(mocks.send).not.toHaveBeenCalled();
+    fireEvent.change(composer, { target: { value: 'Something else' } });
+    expect(job.getAttribute('aria-pressed')).toBe('false');
+});
+
+it('offers ready jobs only for a new agent', async () => {
+    render(<WorkflowBuilder workflowId={41} />);
+    await screen.findByText('Build a receptionist');
+    expect(screen.queryByRole('heading', { name: 'Start from a job' })).toBeNull();
+});
+
 it('retains an edit request when setup is skipped and asks again on resubmission', async () => {
     mocks.dograhStatus = 'missing';
     render(<WorkflowBuilder workflowId={41} />);
@@ -601,7 +632,7 @@ it('opens as an assistant beside another page: its own conversation and a way to
     window.localStorage.clear();
     render(<WorkflowBuilder surface="assistant" />);
     await screen.findByText('How can I help?');
-    expect(screen.getByRole('heading', { name: 'Dograh assistant' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Assistant' })).toBeTruthy();
     // The address belongs to the page underneath; its session is not this conversation.
     expect(mocks.get).not.toHaveBeenCalled();
     expect((screen.getByRole('link', { name: 'Build an agent' }) as HTMLAnchorElement).getAttribute('href')).toBe('/workflow/create');

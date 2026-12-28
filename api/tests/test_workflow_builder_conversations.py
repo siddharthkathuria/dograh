@@ -124,7 +124,7 @@ async def test_first_message_on_a_new_agent_session_creates_and_titles_the_conve
     builder_db,  # noqa: F811
     monkeypatch,
 ):
-    monkeypatch.setattr(execution, "builder_service_key", AsyncMock(return_value="k"))
+    monkeypatch.setattr(execution, "builder_backend", AsyncMock(return_value="k"))
     queued = AsyncMock()
     monkeypatch.setattr(execution, "enqueue_builder_run", queued)
     user = await builder_db.user()
@@ -287,7 +287,7 @@ async def test_an_ended_conversation_refuses_a_turn_with_409(
     monkeypatch,
     ended,
 ):
-    monkeypatch.setattr(execution, "builder_service_key", AsyncMock(return_value="k"))
+    monkeypatch.setattr(execution, "builder_backend", AsyncMock(return_value="k"))
     queued = AsyncMock()
     monkeypatch.setattr(execution, "enqueue_builder_run", queued)
     user = await builder_db.user()
@@ -364,7 +364,7 @@ async def test_other_users_and_organisations_get_404_for_a_conversation_and_its_
     builder_db,  # noqa: F811
     monkeypatch,
 ):
-    monkeypatch.setattr(execution, "builder_service_key", AsyncMock(return_value="k"))
+    monkeypatch.setattr(execution, "builder_backend", AsyncMock(return_value="k"))
     monkeypatch.setattr(execution, "enqueue_builder_run", AsyncMock())
     db = builder_db.client
     owner = await builder_db.user()

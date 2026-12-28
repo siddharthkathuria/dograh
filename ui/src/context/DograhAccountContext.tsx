@@ -13,6 +13,9 @@ export type DograhAccountState = DograhAccountStatus['status'] | 'loading' | 'un
 
 interface DograhAccountContextValue {
     status: DograhAccountState;
+    // The organization's own LLM runs calls and the agent builder, so nothing
+    // needs a Dograh account whatever the status says.
+    ownLlm: boolean;
     // A cached connected status is not sufficient for actions such as checkout.
     isChecking: boolean;
     // Read the status for a caller that just mounted. Pages that never ask cost nothing.
@@ -39,6 +42,7 @@ export function DograhAccountProvider({ children }: { children: ReactNode }) {
     const organization = user ? ('selectedTeam' in user ? user.selectedTeam?.id : 'organizationId' in user ? user.organizationId : '') : '';
     const scope = user ? `${user.id}:${organization}` : null;
     const [status, setStatus] = useState<DograhAccountState>('loading');
+    const [ownLlm, setOwnLlm] = useState(false);
     const [checking, setChecking] = useState(false);
     const [requests, setRequests] = useState(0);
     // Whose status is showing; another user's or organization's is never kept.
@@ -54,6 +58,7 @@ export function DograhAccountProvider({ children }: { children: ReactNode }) {
         const response = await getDograhAccountStatus().catch(() => null);
         if (id !== latest.current) return;
         setStatus(response?.data?.status ?? 'unknown');
+        setOwnLlm(response?.data?.own_llm ?? false);
         setChecking(false);
     }, []);
 
@@ -64,6 +69,7 @@ export function DograhAccountProvider({ children }: { children: ReactNode }) {
             ++latest.current;
             shownScope.current = null;
             setChecking(false);
+            setOwnLlm(false);
             setStatus(authLoading ? 'loading' : 'unknown');
             return;
         }
@@ -84,7 +90,7 @@ export function DograhAccountProvider({ children }: { children: ReactNode }) {
     }, [authLoading, scope, read]);
 
     const isChecking = authLoading || (scope !== null && (checking || shownScope.current !== scope));
-    const value = useMemo(() => ({ status, isChecking, request, refresh }), [status, isChecking, request, refresh]);
+    const value = useMemo(() => ({ status, ownLlm, isChecking, request, refresh }), [status, ownLlm, isChecking, request, refresh]);
     return <DograhAccountContext.Provider value={value}>{children}</DograhAccountContext.Provider>;
 }
 
@@ -96,12 +102,12 @@ export function useDograhAccountContext(): DograhAccountContextValue {
 
 /** The organization's Dograh account status, read when the caller mounts enabled. */
 export function useDograhAccount(enabled = true): Omit<DograhAccountContextValue, 'request'> {
-    const { status, isChecking, request, refresh } = useDograhAccountContext();
+    const { status, ownLlm, isChecking, request, refresh } = useDograhAccountContext();
     // Cover this caller's first render, before its effect starts a fresh read.
     const [hasRequested, setHasRequested] = useState(false);
     useEffect(() => {
         setHasRequested(enabled);
         if (enabled) request();
     }, [enabled, request]);
-    return { status, isChecking: enabled && (!hasRequested || isChecking), refresh };
+    return { status, ownLlm, isChecking: enabled && (!hasRequested || isChecking), refresh };
 }

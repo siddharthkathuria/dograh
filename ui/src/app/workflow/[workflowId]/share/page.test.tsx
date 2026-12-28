@@ -180,7 +180,7 @@ it("duplicates the saved logo and removes it independently from the original lin
     expect(api.create.mock.calls[0][0].body.logo_id).toBe("old-id");
     await menu("Edit");
     fireEvent.click(await screen.findByText("Remove logo"));
-    expect(screen.getByAltText("Default Dograh logo")).toBeTruthy();
+    expect(screen.getByAltText("Default logo")).toBeTruthy();
     fireEvent.click(screen.getByText("Save changes"));
     await screen.findByText("Apollo");
     expect(api.update).toHaveBeenCalledWith({ path, body: expect.objectContaining({ logo_id: null }) });

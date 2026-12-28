@@ -91,3 +91,16 @@ describe('middleware (local auth)', () => {
     expect(response.headers.get('location')).toBeNull();
   });
 });
+
+describe('signed-out visitors', () => {
+  it('see the landing page and are asked to sign in everywhere else', async () => {
+    vi.resetModules();
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ auth_provider: 'local' })));
+    const { middleware: fresh } = await import('./middleware');
+    expect((await fresh(request('/'))).headers.get('location')).toBeNull();
+    for (const path of ['/overview', '/workflow']) {
+      expect((await fresh(request(path))).headers.get('location')).toBe('http://localhost:3000/auth/login');
+    }
+    vi.unstubAllGlobals();
+  });
+});

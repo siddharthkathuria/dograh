@@ -2,26 +2,14 @@ import "./globals.css";
 
 import { GoogleTagManager } from "@next/third-parties/google";
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import { Suspense } from "react";
+import { Archivo, Geist, Geist_Mono } from "next/font/google";
 
-import ChatwootWidget from "@/components/ChatwootWidget";
 import { EventBanner } from "@/components/EventBanner";
-import AppLayout from "@/components/layout/AppLayout";
+import { AppProviders } from "@/components/layout/AppProviders";
 import MetaPixel from "@/components/MetaPixel";
-import PostHogIdentify from "@/components/PostHogIdentify";
-import ReoProvider from "@/components/ReoProvider";
 import { SentryErrorBoundary } from "@/components/SentryErrorBoundary";
-import SpinLoader from "@/components/SpinLoader";
 import { ThemeProvider } from "@/components/ThemeProvider";
-import { Toaster } from "@/components/ui/sonner";
-import { AccessProvider } from "@/context/AccessContext";
-import { AppConfigProvider } from "@/context/AppConfigContext";
-import { DograhAccountProvider } from "@/context/DograhAccountContext";
-import { OnboardingProvider } from "@/context/OnboardingContext";
-import { OrgConfigProvider } from "@/context/OrgConfigContext";
-import { TelephonyConfigWarningsProvider } from "@/context/TelephonyConfigWarningsContext";
-import { AuthProvider } from "@/lib/auth";
+import { APP_NAME, APP_TAGLINE } from "@/constants/brand";
 
 
 const geistSans = Geist({
@@ -34,9 +22,15 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const archivo = Archivo({
+  variable: "--font-archivo",
+  subsets: ["latin"],
+  axes: ["wdth"],
+});
+
 export const metadata: Metadata = {
-  title: "Dograh",
-  description: "Open Source Voice Assistant Workflow Builder",
+  title: APP_NAME,
+  description: APP_TAGLINE,
 };
 
 export default function RootLayout({
@@ -77,7 +71,7 @@ export default function RootLayout({
       </head>
       <body
         suppressHydrationWarning
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+        className={`${geistSans.variable} ${geistMono.variable} ${archivo.variable} antialiased`}>
         {gtmId ? <GoogleTagManager gtmId={gtmId} /> : null}
         {metaPixelId ? <MetaPixel pixelId={metaPixelId} /> : null}
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
@@ -86,29 +80,7 @@ export default function RootLayout({
                 is sticky at top-0 and publishes --event-banner-h, which the
                 header/sidebar offsets in AppLayout + globals.css consume. */}
             {showEventBanner ? <EventBanner /> : null}
-            <AuthProvider>
-              <AppConfigProvider>
-                <Suspense fallback={<SpinLoader />}>
-                  <OrgConfigProvider>
-                    <AccessProvider>
-                    <TelephonyConfigWarningsProvider>
-                      <OnboardingProvider>
-                        <DograhAccountProvider>
-                          <PostHogIdentify />
-                          {reoClientId ? <ReoProvider clientId={reoClientId} /> : null}
-                          <AppLayout>
-                            {children}
-                          </AppLayout>
-                          <Toaster />
-                          <ChatwootWidget />
-                        </DograhAccountProvider>
-                      </OnboardingProvider>
-                    </TelephonyConfigWarningsProvider>
-                    </AccessProvider>
-                  </OrgConfigProvider>
-                </Suspense>
-              </AppConfigProvider>
-            </AuthProvider>
+            <AppProviders reoClientId={reoClientId}>{children}</AppProviders>
           </SentryErrorBoundary>
         </ThemeProvider>
       </body>

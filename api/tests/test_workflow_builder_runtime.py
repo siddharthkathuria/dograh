@@ -15,7 +15,10 @@ from api.services import mps_service_key_client as mps_client_module
 from api.services.configuration.ai_model_configuration import (
     ResolvedAIModelConfiguration,
 )
-from api.services.configuration.registry import DograhLLMService, OpenAILLMService
+from api.services.configuration.registry import (
+    DograhLLMService,
+    GoogleVertexLLMConfiguration,
+)
 from api.services.workflow.builder_runtime.agent import (
     build_agent,
     builder_instructions,
@@ -351,7 +354,7 @@ async def test_model_adapter_preserves_reasoning_and_provider_tool_metadata(
     assert "correlation_id" not in payload["metadata"]
     assert "mps_billing_version" not in payload["metadata"]
     config, minted = managed_builder_config
-    assert config.await_args_list == [call(2, default_row=ANY)] * 2
+    assert config.await_args_list == [call(2, default_row=ANY)] * 4
     minted.assert_not_awaited()
     assert "org-service-key" not in model.model_dump_json()
     assert "org-service-key" not in str(payload["messages"])
@@ -367,11 +370,12 @@ async def test_model_adapter_preserves_reasoning_and_provider_tool_metadata(
         None,
         DograhLLMService(api_key=""),
         DograhLLMService(api_key="   "),
-        OpenAILLMService(api_key="byok-secret"),
+        # The builder cannot sign Vertex requests, so it needs another model.
+        GoogleVertexLLMConfiguration(project_id="project"),
     ],
-    ids=["missing", "empty", "blank", "byok"],
+    ids=["missing", "empty", "blank", "unsupported"],
 )
-async def test_model_adapter_requires_a_dograh_key(
+async def test_model_adapter_requires_a_usable_model(
     monkeypatch, managed_builder_config, llm
 ):
     from api.services.configuration import ai_model_configuration
@@ -400,17 +404,17 @@ async def test_model_adapter_requires_a_dograh_key(
     ):
         await model.ainvoke([HumanMessage(content="Hello")])
     assert error.value.status_code == 400
-    assert "Agent builder runs on Dograh models" in error.value.detail
+    assert "The agent builder needs a language model" in error.value.detail
     assert "Models page" in error.value.detail
     managed_builder_config[1].assert_not_awaited()
     client.assert_not_called()
 
 
 @pytest.mark.asyncio
-async def test_model_adapter_uses_a_dograh_connection_beside_a_byok_default(
+async def test_model_adapter_uses_a_dograh_connection_beside_an_unsupported_default(
     monkeypatch,
 ):
-    """Connecting a Dograh account never replaces a BYOK default, yet enables the builder."""
+    """A Dograh connection enables the builder where the default LLM cannot run it."""
     from api.services.configuration import ai_model_configuration
     from api.services.workflow.builder_runtime import model as adapter
 
@@ -420,7 +424,7 @@ async def test_model_adapter_uses_a_dograh_connection_beside_a_byok_default(
         AsyncMock(
             return_value=ResolvedAIModelConfiguration(
                 effective=EffectiveAIModelConfiguration(
-                    llm=OpenAILLMService(api_key="byok-secret")
+                    llm=GoogleVertexLLMConfiguration(project_id="project")
                 ),
                 source="organization_v3",
             )

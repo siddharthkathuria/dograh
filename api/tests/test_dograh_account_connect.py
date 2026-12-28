@@ -286,12 +286,13 @@ async def test_mps_outages_raise_unavailable(mps_http, response):
         await mps_http.client.poll_account_connect("device")
 
 
-def _status_mps(monkeypatch, *, key, validate):
+def _status_mps(monkeypatch, *, key, validate, own_llm=None):
     mps = SimpleNamespace(
         find_runtime_service_key=AsyncMock(return_value=key),
         validate_service_key=validate,
     )
     monkeypatch.setattr(connect, "mps_service_key_client", mps)
+    monkeypatch.setattr(connect, "find_own_llm", AsyncMock(return_value=own_llm))
     return mps
 
 
@@ -317,6 +318,12 @@ async def test_status_does_not_offer_reconnecting_during_an_mps_outage(monkeypat
     validate = Mock(side_effect=MPSUnavailableError("validate_service_key"))
     _status_mps(monkeypatch, key=KEY, validate=validate)
     assert (await connect.get_dograh_account_status(ORG)).status == "connected"
+
+
+async def test_status_says_when_the_organizations_own_llm_runs_the_builder(monkeypatch):
+    _status_mps(monkeypatch, key=None, validate=Mock(), own_llm=object())
+    status = await connect.get_dograh_account_status(ORG)
+    assert (status.status, status.own_llm) == ("missing", True)
 
 
 async def test_status_works_in_hosted_deployments(monkeypatch):
