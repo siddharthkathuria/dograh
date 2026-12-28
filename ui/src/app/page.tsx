@@ -1,6 +1,8 @@
 import { isNextRouterError } from "next/dist/client/components/is-next-router-error";
 import { redirect } from "next/navigation";
 
+import { LandingPage } from "@/components/landing/LandingPage";
+import { getSignupEnabled } from "@/lib/auth/config";
 import { getServerAccessToken,getServerAuthProvider,getServerUser } from "@/lib/auth/server";
 import logger from '@/lib/logger';
 import { getRedirectUrl } from "@/lib/utils";
@@ -16,7 +18,7 @@ export default async function Home() {
     try {
       const accessToken = await getServerAccessToken();
       if (!accessToken) {
-        redirect('/auth/login');
+        return <LandingPage signInHref="/auth/login" signUpHref={(await getSignupEnabled()) ? "/auth/signup" : undefined} />;
       }
       const redirectUrl = await getRedirectUrl(accessToken);
       logger.debug('[HomePage] Redirecting to:', redirectUrl);
@@ -56,11 +58,10 @@ export default async function Home() {
         throw error;
       }
       // Only catch actual API errors
-      console.error("API unavailable, showing sign-in:", error);
-      // Show sign-in page if API is unavailable
+      console.error("API unavailable, showing the landing page:", error);
+      // The landing page still offers sign-in when the API is unavailable.
     }
   }
 
-  logger.debug('[HomePage] Redirecting unauthenticated Stack user to /handler/sign-in');
-  redirect('/handler/sign-in');
+  return <LandingPage signInHref="/handler/sign-in" signUpHref="/handler/sign-up" />;
 }

@@ -4,7 +4,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { useModelSetup } from './useModelSetup';
 
 const mocks = vi.hoisted(() => ({
-    status: 'missing', deploymentMode: 'oss', dismissed: new Set<string>(),
+    status: 'missing', ownLlm: false, deploymentMode: 'oss', dismissed: new Set<string>(),
     organizationId: '1',
     refresh: vi.fn(), markAction: vi.fn(), push: vi.fn(), capture: vi.fn(), proceed: vi.fn(), cancelled: vi.fn(),
 }));
@@ -12,13 +12,17 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock('posthog-js', () => ({ default: { capture: mocks.capture } }));
 vi.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: '1', organizationId: mocks.organizationId }, loading: false }) }));
 vi.mock('@/context/AppConfigContext', () => ({ useAppConfig: () => ({ config: { deploymentMode: mocks.deploymentMode } }) }));
-vi.mock('@/context/DograhAccountContext', () => ({ useDograhAccount: () => ({ status: mocks.status, refresh: mocks.refresh }) }));
+vi.mock('@/context/DograhAccountContext', () => ({ useDograhAccount: () => ({ status: mocks.status, ownLlm: mocks.ownLlm, refresh: mocks.refresh }) }));
 vi.mock('@/context/OnboardingContext', () => ({ useOnboarding: () => ({ loading: false, hasCompletedAction: (key: string) => mocks.dismissed.has(key), markActionCompleted: mocks.markAction }) }));
 vi.mock('@/components/model-connections/DograhAccountConnect', () => ({
     DograhAccountConnectFlow: ({ onConnected, onPendingChange }: { onConnected: () => Promise<void>; onPendingChange: (pending: boolean) => void }) => <>
         <button onClick={() => onPendingChange(true)}>Start connecting</button>
         <button onClick={() => { onPendingChange(false); void onConnected(); }}>Approve on Dograh</button>
     </>,
+}));
+
+vi.mock('@/components/model-connections/FreeModelSetup', () => ({
+    FreeModelSetup: ({ onReady }: { onReady: () => Promise<void> }) => <button onClick={() => void onReady()}>Use a free key</button>,
 }));
 
 function Action({ source = 'call', enabled = true }: { source?: 'call' | 'builder'; enabled?: boolean }) {
@@ -32,6 +36,7 @@ function Action({ source = 'call', enabled = true }: { source?: 'call' | 'builde
 beforeEach(() => {
     vi.clearAllMocks();
     mocks.status = 'missing';
+    mocks.ownLlm = false;
     mocks.deploymentMode = 'oss';
     mocks.dismissed = new Set();
     mocks.organizationId = '1';
@@ -54,7 +59,15 @@ it('prompts on the first call attempt and remembers an explicit skip across visi
     expect(screen.queryByRole('dialog')).toBeNull();
 });
 
-it('still requires Dograh for the builder after the call prompt was skipped', async () => {
+it.each(['call', 'builder'] as const)('does not ask a workspace with its own LLM to set up models for a %s', async (source) => {
+    mocks.ownLlm = true;
+    render(<Action source={source} />);
+    fireEvent.click(screen.getByText('Try action'));
+    await waitFor(() => expect(mocks.proceed).toHaveBeenCalledOnce());
+    expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it('still requires a model for the builder after the call prompt was skipped', async () => {
     mocks.dismissed.add('model_setup_dismissed:1');
     render(<Action source="builder" />);
     fireEvent.click(screen.getByText('Try action'));
@@ -118,6 +131,16 @@ it('resumes the pending action after connection without changing pages', async (
     fireEvent.click(screen.getByText('Continue'));
     await waitFor(() => expect(mocks.proceed).toHaveBeenCalledOnce());
     expect(mocks.push).not.toHaveBeenCalled();
+});
+
+it.each(['call', 'builder'] as const)('resumes a %s once the free models are ready', async source => {
+    render(<Action source={source} />);
+    fireEvent.click(screen.getByText('Try action'));
+    fireEvent.click(screen.getByText('Use a free key'));
+    await screen.findByText('Free models are ready');
+    expect(mocks.refresh).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByText('Continue'));
+    await waitFor(() => expect(mocks.proceed).toHaveBeenCalledOnce());
 });
 
 it('cancels a pending action on unmount', async () => {

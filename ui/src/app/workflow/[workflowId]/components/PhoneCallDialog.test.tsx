@@ -16,6 +16,7 @@ vi.mock('@/components/model-connections/DograhAccountConnect', () => ({
     DograhAccountConnectFlow: ({ onConnected }: { onConnected: () => Promise<void> }) => <button onClick={() => void onConnected()}>Approve on Dograh</button>,
 }));
 vi.mock('@/client/sdk.gen', () => ({
+    getFreeModelSetup: async () => ({ data: { local_supported: false, local_ready: false } }),
     getPreferencesApiV1OrganizationsPreferencesGet: async () => ({ data: { test_phone_number: 'SIP/test' } }),
     listTelephonyConfigurationsApiV1OrganizationsTelephonyConfigsGet: async () => ({ data: { configurations: [{ id: 3, name: 'SIP trunk', provider: 'sip', is_ready_for_outbound: true }] } }),
     listPhoneNumbersApiV1OrganizationsTelephonyConfigsConfigIdPhoneNumbersGet: async () => ({ data: { phone_numbers: [] } }),

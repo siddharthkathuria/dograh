@@ -29,6 +29,7 @@ from api.services.configuration.model_connections import (
     dograh_model_configuration_spec,
 )
 from api.services.mps_service_key_client import mps_service_key_client
+from api.services.workflow.builder_runtime.own_llm import find_own_llm
 
 _INSTALL_NAME_LIMIT = 80
 
@@ -124,9 +125,10 @@ async def get_dograh_account_status(organization_id: int) -> DograhAccountStatus
     When MPS cannot be reached the key is reported as connected: offering to
     connect again would not help, and the feature reports the outage itself.
     """
+    own_llm = await find_own_llm(organization_id) is not None
     service_key = await mps_service_key_client.find_runtime_service_key(organization_id)
     if not service_key:
-        return DograhAccountStatus(status="missing")
+        return DograhAccountStatus(status="missing", own_llm=own_llm)
     try:
         accepted = await asyncio.to_thread(
             mps_service_key_client.validate_service_key,
@@ -135,7 +137,9 @@ async def get_dograh_account_status(organization_id: int) -> DograhAccountStatus
         )
     except MPSUnavailableError:
         accepted = True
-    return DograhAccountStatus(status="connected" if accepted else "invalid")
+    return DograhAccountStatus(
+        status="connected" if accepted else "invalid", own_llm=own_llm
+    )
 
 
 def install_name_for(install_url: str | None) -> str:

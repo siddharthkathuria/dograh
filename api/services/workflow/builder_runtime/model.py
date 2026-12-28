@@ -1,9 +1,14 @@
-"""Dograh's agent model adapter; MPS owns inference and provider routing."""
+"""The builder's model adapter.
+
+Inference runs on the LLM the organization connected itself. Without one that
+the builder can use, it runs on Dograh, where MPS owns the model choice.
+"""
 
 import asyncio
 import json
 
 import httpx
+import openai
 from fastapi import HTTPException
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, convert_to_openai_messages
@@ -12,14 +17,19 @@ from langchain_core.utils.function_calling import convert_to_openai_tool
 
 from api.constants import (
     BUILDER_PROMPT_CACHE_ENABLED,
-    DEPLOYMENT_MODE,
     is_prompt_cache_disabled,
 )
-from api.errors.failure import extract_http_status, log_failure
+from api.errors.failure import (
+    ErrorSource,
+    classify_exception,
+    extract_http_status,
+    log_failure,
+)
 from api.errors.mps import MPSUnavailableError
 from api.services.mps_service_key_client import mps_service_key_client
 
 from .errors import BuilderModelError, classify_builder_failure
+from .own_llm import OwnLLM, create_own_completion, find_own_llm, own_llm_error
 from .tracing import builder_trace_metadata, record_usage
 
 BUILDER_USAGE_CONTEXT = "workflow_builder"
@@ -58,27 +68,24 @@ def mark_cache_boundaries(wire: list[dict]) -> list[dict]:
     return wire
 
 
-def builder_requires_dograh_message() -> str:
-    if DEPLOYMENT_MODE == "oss":
-        return (
-            "Agent builder runs on Dograh models. Connect your Dograh account "
-            "on the Models page to use it."
-        )
-    return (
-        "Agent builder runs on Dograh models. Add a Dograh connection on the "
-        "Models page to use it."
-    )
+BUILDER_REQUIRES_MODEL_MESSAGE = (
+    "The agent builder needs a language model. Add an API key for OpenAI, "
+    "Google Gemini, Groq, OpenRouter, Sarvam or another supported provider on "
+    "the Models page."
+)
 
 
-async def builder_service_key(organization_id: int) -> str:
-    """The Dograh key the builder runs on: the one Dograh's other features use.
+async def builder_backend(organization_id: int) -> OwnLLM | str:
+    """What the builder's own model calls run on.
 
-    The builder's own model calls are a Dograh service, so they do not depend
-    on which providers the organization's agents are configured to use.
+    The organization's default LLM when the builder can use it, otherwise its
+    Dograh service key.
     """
+    if own_llm := await find_own_llm(organization_id):
+        return own_llm
     service_key = await mps_service_key_client.find_runtime_service_key(organization_id)
     if not service_key or not service_key.strip():
-        raise HTTPException(400, builder_requires_dograh_message())
+        raise HTTPException(400, BUILDER_REQUIRES_MODEL_MESSAGE)
     return service_key.strip()
 
 
@@ -129,17 +136,44 @@ class BuilderChatModel(BaseChatModel):
     async def _agenerate(self, messages, stop=None, run_manager=None, **kwargs):
         # Resolve on inference, so configuration changes apply to resumed sessions
         # and credentials never enter the model's serialized fields/checkpoints.
-        api_key = await builder_service_key(self.organization_id)
+        backend = await builder_backend(self.organization_id)
         wire = convert_to_openai_messages(messages)
         for original, converted in zip(messages, wire):
             if original.type == "ai":
                 # Preserve provider reasoning/tool metadata across tool turns.
                 converted.update(original.additional_kwargs.get("mps_message", {}))
+        if isinstance(backend, OwnLLM):
+            response = await self._own_completion(backend, wire, kwargs)
+        else:
+            response = await self._dograh_completion(backend, wire, kwargs)
+        return self._chat_result(response)
+
+    async def _own_completion(self, llm: OwnLLM, wire: list[dict], kwargs) -> dict:
+        try:
+            return await create_own_completion(
+                llm,
+                messages=wire,
+                tools=kwargs.get("tools"),
+                tool_choice=kwargs.get("tool_choice"),
+            )
+        except openai.OpenAIError as exc:
+            error = own_llm_error(exc, llm)
+            log_failure(
+                classify_exception(exc, source=ErrorSource.LLM, provider=llm.provider),
+                organization_id=self.organization_id,
+                operation="workflow_builder.create_own_completion",
+                **builder_trace_metadata(),
+            )
+            raise error from exc
+
+    async def _dograh_completion(
+        self, service_key: str, wire: list[dict], kwargs
+    ) -> dict:
         if BUILDER_PROMPT_CACHE_ENABLED and not is_prompt_cache_disabled():
             mark_cache_boundaries(wire)
         try:
-            response = await _completion_with_retry(
-                service_key=api_key,
+            return await _completion_with_retry(
+                service_key=service_key,
                 messages=wire,
                 # Reasoning models (gpt-5, o-series, R1, …) count their
                 # reasoning tokens against this budget, so a small cap starves
@@ -183,6 +217,8 @@ class BuilderChatModel(BaseChatModel):
             raise BuilderModelError(
                 failure, upstream_status_code=extract_http_status(exc)
             ) from exc
+
+    def _chat_result(self, response: dict) -> ChatResult:
         record_usage(response.get("usage"))
         choice = response["choices"][0]
         raw = choice["message"]

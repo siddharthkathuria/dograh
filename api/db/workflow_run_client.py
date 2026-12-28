@@ -84,7 +84,7 @@ MAX_CALL_STATS_ROWS = 2000
 _PIPELINE_ERROR_EVENT = "rtf-pipeline-error"
 
 
-def _voice_run_modes() -> list[str]:
+def voice_run_modes() -> list[str]:
     # Allowlist of real voice modes, derived from the enum so new transports
     # are picked up automatically. A denylist misses the historical uppercase
     # "CHAT" value (WorkflowRunMode.CHAT).
@@ -136,7 +136,7 @@ def _voice_run_filters(
         WorkflowRunModel.workflow_id == workflow_id,
         WorkflowModel.organization_id == organization_id,
         WorkflowRunModel.is_completed.is_(True),
-        WorkflowRunModel.mode.in_(_voice_run_modes()),
+        WorkflowRunModel.mode.in_(voice_run_modes()),
     ]
     if min_duration_seconds > 0:
         filters.append(

@@ -1050,7 +1050,7 @@ async def test_local_builder_routes_inference_and_builds_a_real_preview(
 
 
 @pytest.mark.asyncio
-async def test_builder_refuses_a_turn_before_storing_it_without_a_dograh_key(
+async def test_builder_refuses_a_turn_before_storing_it_without_a_model(
     monkeypatch,
     builder_execution,  # noqa: F811
 ):
@@ -1061,7 +1061,8 @@ async def test_builder_refuses_a_turn_before_storing_it_without_a_dograh_key(
 
     admitted = AsyncMock()
     # The shared execution fixture stubs the key check; exercise the real one.
-    monkeypatch.setattr(execution, "builder_service_key", adapter.builder_service_key)
+    monkeypatch.setattr(execution, "builder_backend", adapter.builder_backend)
+    monkeypatch.setattr(adapter, "find_own_llm", AsyncMock(return_value=None))
     monkeypatch.setattr(
         adapter.mps_service_key_client,
         "find_runtime_service_key",
@@ -1081,7 +1082,7 @@ async def test_builder_refuses_a_turn_before_storing_it_without_a_dograh_key(
             json={"request_id": str(uuid4()), "message": "Build a receptionist"},
         )
     assert response.status_code == 400
-    assert "Agent builder runs on Dograh models" in response.json()["detail"]
+    assert "The agent builder needs a language model" in response.json()["detail"]
     admitted.assert_not_awaited()
     # Not even an empty conversation is left behind.
     assert not builder_execution.conversations

@@ -6,7 +6,10 @@ import { OnboardingProvider } from '@/context/OnboardingContext';
 import { useModelSetup } from './useModelSetup';
 
 const mocks = vi.hoisted(() => ({ read: vi.fn(), proceed: vi.fn(), status: 'missing' }));
-vi.mock('@/client/sdk.gen', () => ({ getUserOnboardingStateApiV1UserOnboardingStateGet: mocks.read }));
+vi.mock('@/client/sdk.gen', () => ({
+    getFreeModelSetup: async () => ({ data: { local_supported: false, local_ready: false } }),
+    getUserOnboardingStateApiV1UserOnboardingStateGet: mocks.read,
+}));
 vi.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: '1' }, isAuthenticated: true, loading: false }) }));
 vi.mock('@/context/AppConfigContext', () => ({ useAppConfig: () => ({ config: { deploymentMode: 'oss' } }) }));
 vi.mock('@/context/OrgConfigContext', () => ({ useOrgConfig: () => ({ orgContext: { organization_id: 7 }, loading: false }) }));

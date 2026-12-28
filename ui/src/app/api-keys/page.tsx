@@ -332,8 +332,8 @@ export default function APIKeysPage() {
     return (
         <>
             <PageLayout title="Developer Portal" description={isOSS
-                ? "Manage API keys for accessing this Dograh installation."
-                : "Manage your API keys to access Dograh services programmatically"}>
+                ? "Manage API keys for accessing this installation."
+                : "Manage your API keys to use this platform from your own code"}>
 
                 {error && (
                     <div className="mb-4 p-4 bg-destructive/10 border border-destructive/20 rounded-lg text-destructive">

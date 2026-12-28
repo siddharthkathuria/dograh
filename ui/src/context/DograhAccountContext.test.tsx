@@ -21,7 +21,7 @@ let refresh: () => Promise<void> = async () => {};
 function Status({ enabled = true }: { enabled?: boolean }) {
     const dograh = useDograhAccount(enabled);
     refresh = dograh.refresh;
-    return <><p>{dograh.status}</p><span>{dograh.isChecking ? 'checking' : 'settled'}</span></>;
+    return <><p>{dograh.status}</p><span>{dograh.isChecking ? 'checking' : 'settled'}</span>{dograh.ownLlm && <b>own model</b>}</>;
 }
 
 beforeEach(() => {
@@ -46,6 +46,12 @@ it('shares one read between callers and reads again on refresh', async () => {
     mocks.status.mockResolvedValue({ data: { status: 'connected' } });
     await act(async () => { await refresh(); });
     expect(screen.getAllByText('connected')).toHaveLength(2);
+});
+
+it('says when the workspace has its own model for the builder', async () => {
+    mocks.status.mockResolvedValue({ data: { status: 'missing', own_llm: true } });
+    render(<DograhAccountProvider><Status /></DograhAccountProvider>);
+    expect(await screen.findByText('own model')).toBeDefined();
 });
 
 it('reports an unreadable status as unknown', async () => {

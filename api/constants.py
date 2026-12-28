@@ -136,8 +136,14 @@ S3_ADDRESSING_STYLE = os.environ.get("S3_ADDRESSING_STYLE")
 # Sentry configuration
 SENTRY_DSN = os.getenv("SENTRY_DSN")
 
-# PostHog configuration
-POSTHOG_API_KEY = os.getenv("POSTHOG_API_KEY")
+# PostHog configuration. A self-hosted install sends nothing unless it opts in,
+# even though docker-compose.yaml always passes a key.
+ENABLE_TELEMETRY = os.getenv("ENABLE_TELEMETRY", "false").lower() == "true"
+POSTHOG_API_KEY = (
+    os.getenv("POSTHOG_API_KEY")
+    if DEPLOYMENT_MODE != "oss" or ENABLE_TELEMETRY
+    else None
+)
 POSTHOG_HOST = os.getenv("POSTHOG_HOST", "https://us.i.posthog.com")
 
 
@@ -170,6 +176,12 @@ TELEPHONY_WS_TOKEN_ENFORCE = (
     os.getenv("TELEPHONY_WS_TOKEN_ENFORCE", "false").lower() == "true"
 )
 
+# Dograh opens a telephony account with its provider for every new organization.
+# Set to "false" to keep signups on this server and add a provider by hand.
+ENABLE_MANAGED_TELEPHONY = (
+    os.getenv("ENABLE_MANAGED_TELEPHONY", "true").lower() == "true"
+)
+
 # Logging configuration
 LOG_FILE_PATH = os.getenv("LOG_FILE_PATH", None)
 LOG_LEVEL = os.getenv("LOG_LEVEL", "DEBUG").upper()
@@ -178,7 +190,6 @@ LOG_LEVEL = os.getenv("LOG_LEVEL", "DEBUG").upper()
 LOG_ROTATION_SIZE = os.getenv("LOG_ROTATION_SIZE", "100 MB")
 LOG_RETENTION = os.getenv("LOG_RETENTION", "7 days")
 LOG_COMPRESSION = os.getenv("LOG_COMPRESSION", "gz")
-ENABLE_TELEMETRY = os.getenv("ENABLE_TELEMETRY", "true").lower() == "true"
 
 
 def _get_version() -> str:

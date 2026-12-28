@@ -1,0 +1,2 @@
+# Windows checkouts must keep these endings: the scripts run inside Linux images.
+*.sh text eol=lf

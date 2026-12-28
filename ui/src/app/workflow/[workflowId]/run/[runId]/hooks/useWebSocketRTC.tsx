@@ -732,7 +732,7 @@ export const useWebSocketRTC = ({ workflowId, workflowRunId, getAccessToken, ini
                 const message = detailFromError(
                     response.error,
                     isServiceUnavailable
-                        ? 'Dograh is temporarily unavailable. Please try again later.'
+                        ? 'The platform is temporarily unavailable. Please try again later.'
                         : 'API Key Error',
                 );
 

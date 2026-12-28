@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
@@ -8,6 +8,7 @@ from api.db.models import UserModel
 from api.services.authz.context import require
 from api.services.authz.permissions import Perm
 from api.services.reports import DailyReportService
+from api.services.reports.call_overview import get_call_overview
 
 router = APIRouter(prefix="/organizations/reports")
 
@@ -34,6 +35,82 @@ class WorkflowRunDetail(BaseModel):
     run_id: int
     workflow_name: str
     created_at: str
+
+
+class CallTotals(BaseModel):
+    calls: int
+    # Calls in which the agent and a person were on the line.
+    connected: int
+    # Percentage of the calls that have ended. None before any has.
+    connect_rate: Optional[float]
+    total_seconds: int
+    average_seconds: Optional[int]
+
+
+class CallDay(BaseModel):
+    date: str
+    calls: int
+    connected: int
+
+
+class CallHour(BaseModel):
+    weekday: int
+    hour: int
+    calls: int
+    connected: int
+
+
+class CallOutcome(BaseModel):
+    outcome: Literal[
+        "talked",
+        "voicemail",
+        "no_answer",
+        "busy",
+        "failed",
+        "not_connected",
+        "in_progress",
+    ]
+    calls: int
+
+
+class AgentCallTotals(CallTotals):
+    workflow_id: int
+    name: str
+
+
+class CallOverviewResponse(BaseModel):
+    timezone: str
+    start_date: str
+    end_date: str
+    totals: CallTotals
+    previous_totals: CallTotals
+    daily: List[CallDay]
+    outcomes: List[CallOutcome]
+    hours: List[CallHour]
+    agents: List[AgentCallTotals]
+    agent_count: int
+
+
+@router.get("/overview", response_model=CallOverviewResponse)
+async def get_overview(
+    days: int = Query(30, ge=1, le=90, description="Days to include, today included"),
+    workflow_id: Optional[int] = Query(None, description="Only this agent's calls"),
+    timezone: Optional[str] = Query(
+        None, description="IANA timezone to use when the workspace has none"
+    ),
+    user: UserModel = Depends(require(Perm.CALLS_READ)),
+) -> CallOverviewResponse:
+    """Phone and web calls of the last days, beside the same number of days before."""
+    if not user.selected_organization_id:
+        raise HTTPException(status_code=400, detail="No organization selected")
+    return CallOverviewResponse(
+        **await get_call_overview(
+            user.selected_organization_id,
+            days=days,
+            workflow_id=workflow_id,
+            fallback_timezone=timezone,
+        )
+    )
 
 
 @router.get("/daily", response_model=DailyReportResponse)

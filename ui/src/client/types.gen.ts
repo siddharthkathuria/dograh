@@ -305,6 +305,40 @@ export type ActiveCallsResponse = {
 };
 
 /**
+ * AgentCallTotals
+ */
+export type AgentCallTotals = {
+    /**
+     * Calls
+     */
+    calls: number;
+    /**
+     * Connected
+     */
+    connected: number;
+    /**
+     * Connect Rate
+     */
+    connect_rate: number | null;
+    /**
+     * Total Seconds
+     */
+    total_seconds: number;
+    /**
+     * Average Seconds
+     */
+    average_seconds: number | null;
+    /**
+     * Workflow Id
+     */
+    workflow_id: number;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
  * AmbientNoiseConfigurationDefaults
  */
 export type AmbientNoiseConfigurationDefaults = {
@@ -1241,6 +1275,24 @@ export type CallBrief = {
 };
 
 /**
+ * CallDay
+ */
+export type CallDay = {
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Calls
+     */
+    calls: number;
+    /**
+     * Connected
+     */
+    connected: number;
+};
+
+/**
  * CallDispositionCodes
  */
 export type CallDispositionCodes = {
@@ -1298,6 +1350,108 @@ export type CallEventsSettings = {
     config?: {
         [key: string]: unknown;
     };
+};
+
+/**
+ * CallHour
+ */
+export type CallHour = {
+    /**
+     * Weekday
+     */
+    weekday: number;
+    /**
+     * Hour
+     */
+    hour: number;
+    /**
+     * Calls
+     */
+    calls: number;
+    /**
+     * Connected
+     */
+    connected: number;
+};
+
+/**
+ * CallOutcome
+ */
+export type CallOutcome = {
+    /**
+     * Outcome
+     */
+    outcome: 'talked' | 'voicemail' | 'no_answer' | 'busy' | 'failed' | 'not_connected' | 'in_progress';
+    /**
+     * Calls
+     */
+    calls: number;
+};
+
+/**
+ * CallOverviewResponse
+ */
+export type CallOverviewResponse = {
+    /**
+     * Timezone
+     */
+    timezone: string;
+    /**
+     * Start Date
+     */
+    start_date: string;
+    /**
+     * End Date
+     */
+    end_date: string;
+    totals: CallTotals;
+    previous_totals: CallTotals;
+    /**
+     * Daily
+     */
+    daily: Array<CallDay>;
+    /**
+     * Outcomes
+     */
+    outcomes: Array<CallOutcome>;
+    /**
+     * Hours
+     */
+    hours: Array<CallHour>;
+    /**
+     * Agents
+     */
+    agents: Array<AgentCallTotals>;
+    /**
+     * Agent Count
+     */
+    agent_count: number;
+};
+
+/**
+ * CallTotals
+ */
+export type CallTotals = {
+    /**
+     * Calls
+     */
+    calls: number;
+    /**
+     * Connected
+     */
+    connected: number;
+    /**
+     * Connect Rate
+     */
+    connect_rate: number | null;
+    /**
+     * Total Seconds
+     */
+    total_seconds: number;
+    /**
+     * Average Seconds
+     */
+    average_seconds: number | null;
 };
 
 /**
@@ -2759,6 +2913,10 @@ export type DograhAccountStatus = {
      * Status
      */
     status: 'connected' | 'missing' | 'invalid';
+    /**
+     * Own Llm
+     */
+    own_llm?: boolean;
 };
 
 /**
@@ -3213,6 +3371,58 @@ export type FolderResponse = {
      * Created At
      */
     created_at: string;
+};
+
+/**
+ * FreeGoogleSetup
+ */
+export type FreeGoogleSetup = {
+    /**
+     * Kind
+     */
+    kind: 'google';
+    /**
+     * Api Key
+     */
+    api_key: string;
+};
+
+/**
+ * FreeLocalSetup
+ */
+export type FreeLocalSetup = {
+    /**
+     * Kind
+     */
+    kind: 'local';
+};
+
+/**
+ * FreeSetupRequest
+ */
+export type FreeSetupRequest = {
+    /**
+     * Setup
+     */
+    setup: ({
+        kind: 'google';
+    } & FreeGoogleSetup) | ({
+        kind: 'local';
+    } & FreeLocalSetup);
+};
+
+/**
+ * FreeSetupStatus
+ */
+export type FreeSetupStatus = {
+    /**
+     * Local Supported
+     */
+    local_supported: boolean;
+    /**
+     * Local Ready
+     */
+    local_ready: boolean;
 };
 
 /**
@@ -15773,6 +15983,84 @@ export type PreviewModelConfigurationResponses = {
 
 export type PreviewModelConfigurationResponse = PreviewModelConfigurationResponses[keyof PreviewModelConfigurationResponses];
 
+export type GetFreeModelSetupData = {
+    body?: never;
+    headers?: {
+        /**
+         * Authorization
+         */
+        authorization?: string | null;
+        /**
+         * X-Api-Key
+         */
+        'X-API-Key'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/model-connections/free-setup';
+};
+
+export type GetFreeModelSetupErrors = {
+    /**
+     * Not found
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetFreeModelSetupError = GetFreeModelSetupErrors[keyof GetFreeModelSetupErrors];
+
+export type GetFreeModelSetupResponses = {
+    /**
+     * Successful Response
+     */
+    200: FreeSetupStatus;
+};
+
+export type GetFreeModelSetupResponse = GetFreeModelSetupResponses[keyof GetFreeModelSetupResponses];
+
+export type ApplyFreeModelSetupData = {
+    body: FreeSetupRequest;
+    headers?: {
+        /**
+         * Authorization
+         */
+        authorization?: string | null;
+        /**
+         * X-Api-Key
+         */
+        'X-API-Key'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/model-connections/free-setup';
+};
+
+export type ApplyFreeModelSetupErrors = {
+    /**
+     * Not found
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ApplyFreeModelSetupError = ApplyFreeModelSetupErrors[keyof ApplyFreeModelSetupErrors];
+
+export type ApplyFreeModelSetupResponses = {
+    /**
+     * Successful Response
+     */
+    200: DefaultModelConfigurationResponse;
+};
+
+export type ApplyFreeModelSetupResponse = ApplyFreeModelSetupResponses[keyof ApplyFreeModelSetupResponses];
+
 export type GetSignedUrlApiV1S3SignedUrlGetData = {
     body?: never;
     headers?: {
@@ -16997,6 +17285,64 @@ export type GetDailyUsageBreakdownApiV1OrganizationsUsageDailyBreakdownGetRespon
 };
 
 export type GetDailyUsageBreakdownApiV1OrganizationsUsageDailyBreakdownGetResponse = GetDailyUsageBreakdownApiV1OrganizationsUsageDailyBreakdownGetResponses[keyof GetDailyUsageBreakdownApiV1OrganizationsUsageDailyBreakdownGetResponses];
+
+export type GetOverviewApiV1OrganizationsReportsOverviewGetData = {
+    body?: never;
+    headers?: {
+        /**
+         * Authorization
+         */
+        authorization?: string | null;
+        /**
+         * X-Api-Key
+         */
+        'X-API-Key'?: string | null;
+    };
+    path?: never;
+    query?: {
+        /**
+         * Days
+         *
+         * Days to include, today included
+         */
+        days?: number;
+        /**
+         * Workflow Id
+         *
+         * Only this agent's calls
+         */
+        workflow_id?: number | null;
+        /**
+         * Timezone
+         *
+         * IANA timezone to use when the workspace has none
+         */
+        timezone?: string | null;
+    };
+    url: '/api/v1/organizations/reports/overview';
+};
+
+export type GetOverviewApiV1OrganizationsReportsOverviewGetErrors = {
+    /**
+     * Not found
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetOverviewApiV1OrganizationsReportsOverviewGetError = GetOverviewApiV1OrganizationsReportsOverviewGetErrors[keyof GetOverviewApiV1OrganizationsReportsOverviewGetErrors];
+
+export type GetOverviewApiV1OrganizationsReportsOverviewGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: CallOverviewResponse;
+};
+
+export type GetOverviewApiV1OrganizationsReportsOverviewGetResponse = GetOverviewApiV1OrganizationsReportsOverviewGetResponses[keyof GetOverviewApiV1OrganizationsReportsOverviewGetResponses];
 
 export type GetDailyReportApiV1OrganizationsReportsDailyGetData = {
     body?: never;

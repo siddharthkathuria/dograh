@@ -15,7 +15,7 @@ from api.schemas.workflow_builder import BuilderSession, BuilderTurnRequest
 from api.services.posthog_tenant import capture_tenant_event
 
 from . import conversations
-from .model import builder_service_key
+from .model import builder_backend
 
 ACTIVE = {"queued", "running"}
 
@@ -44,8 +44,8 @@ async def admit_builder_turn(
 ) -> dict:
     if not user.selected_organization_id:
         raise HTTPException(403, "Select an organization first")
-    # Refuse before anything is stored: without a Dograh key the run could only fail.
-    await builder_service_key(user.selected_organization_id)
+    # Refuse before anything is stored: without a usable model the run could only fail.
+    await builder_backend(user.selected_organization_id)
     replayed = await db_client.get_builder_run(
         str(request.request_id), **_scope(user, session_id)
     )

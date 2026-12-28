@@ -1,0 +1,7 @@
+fastapi==0.169.1
+faster-whisper==1.2.1
+huggingface_hub==2.8.0
+kokoro-onnx==0.7.0
+numpy==2.5.5
+python-multipart==0.0.37
+uvicorn==0.58.0

@@ -160,6 +160,12 @@ def test_plivo_is_managed_only_on_hosted_deployments_that_enable_it(
     assert ("plivo" in names) is plivo_managed
 
 
+def test_a_deployment_can_switch_managed_telephony_off(monkeypatch):
+    monkeypatch.setattr(managed, "ENABLE_MANAGED_TELEPHONY", False)
+
+    assert managed.managed_provider_specs() == []
+
+
 @pytest.mark.asyncio
 async def test_mps_subaccount_becomes_plivo_credentials(monkeypatch):
     ensure = AsyncMock(

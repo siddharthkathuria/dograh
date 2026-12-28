@@ -51,8 +51,8 @@ export function LogoPicker({ workflowId, logo, onChange, busy }: {
     return (
         <div className="flex items-center gap-3">
             <Image
-                src={preview || "/dograh-mark.png"}
-                alt={preview ? "Logo preview" : "Default Dograh logo"}
+                src={preview || "/brand-mark.png"}
+                alt={preview ? "Logo preview" : "Default logo"}
                 width={64}
                 height={64}
                 unoptimized

@@ -14,11 +14,11 @@ import { useModelConnections } from "./useModelConnections";
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: "user", email: "person@example.com", organizationId: "org" }, loading: false }) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
-vi.mock("@/client/sdk.gen", () => ({ archiveNamedModelConfiguration: vi.fn(), archiveProviderConnection: vi.fn(), restoreNamedModelConfiguration: vi.fn(), restoreProviderConnection: vi.fn(), setDefaultModelConfiguration: vi.fn() }));
+vi.mock("@/client/sdk.gen", () => ({ getFreeModelSetup: vi.fn(async () => ({})), archiveNamedModelConfiguration: vi.fn(), archiveProviderConnection: vi.fn(), restoreNamedModelConfiguration: vi.fn(), restoreProviderConnection: vi.fn(), setDefaultModelConfiguration: vi.fn() }));
 vi.mock("./useModelConnections", () => ({ useModelConnections: vi.fn() }));
 vi.mock("@/context/OrgConfigContext", () => ({ useOrgConfig: vi.fn() }));
 vi.mock("@/context/AppConfigContext", () => ({ useAppConfig: vi.fn(() => ({ config: null })) }));
-vi.mock("@/context/DograhAccountContext", () => ({ useDograhAccount: vi.fn(() => ({ status: "connected", isChecking: false, refresh: vi.fn() })) }));
+vi.mock("@/context/DograhAccountContext", () => ({ useDograhAccount: vi.fn(() => ({ status: "connected", isChecking: false, ownLlm: false, refresh: vi.fn() })) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const provider = { credential_fields: {}, connection_fields: {}, settings_schema: { properties: {} } };
@@ -38,12 +38,12 @@ beforeEach(() => {
     vi.mocked(restoreProviderConnection).mockResolvedValue({ data: {} } as never);
     reload.mockReset();
     vi.mocked(useAppConfig).mockReturnValue({ config: null } as unknown as ReturnType<typeof useAppConfig>);
-    vi.mocked(useDograhAccount).mockReturnValue({ status: "connected", isChecking: false, refresh: vi.fn() });
+    vi.mocked(useDograhAccount).mockReturnValue({ status: "connected", isChecking: false, ownLlm: false, refresh: vi.fn() });
 });
 
 function deployment(mode: string, status: ReturnType<typeof useDograhAccount>["status"]) {
     vi.mocked(useAppConfig).mockReturnValue({ config: { deploymentMode: mode } } as unknown as ReturnType<typeof useAppConfig>);
-    vi.mocked(useDograhAccount).mockReturnValue({ status, isChecking: false, refresh: vi.fn() });
+    vi.mocked(useDograhAccount).mockReturnValue({ status, isChecking: false, ownLlm: false, refresh: vi.fn() });
 }
 
 describe("Dograh account section on the Models page", () => {
